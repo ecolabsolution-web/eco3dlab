@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسعير الطباعة ثلاثية الأبعاد</title>
+<meta name="claude:search" content="An Arabic 3D printing price calculator page for a print shop. A customer uploads an STL file, sees the model in a rotating 3D viewer, picks material, colour, infill percentage, quantity and delivery speed, and gets an instant price estimate in Egyptian pounds with an order button. Black and gold design with the ECO 3D LAB logo, similar to online 3D print quoting services.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0a08;--ink:#f4ede1;--mut:#b5a891;--deep:#000;--lime:#f2a93b;--gold2:#ffcf7a;--line:#2e271c;--card:#16130e}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input,select{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#000;color:#fff;border-bottom:1px solid #2a2114}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:.5px}
+.logo{width:42px;height:44px;border-radius:10px;display:block}
+header nav{display:flex;gap:18px;font-size:15px}
+header nav a{color:#e3d3b6;text-decoration:none}
+@media(max-width:560px){header nav{display:none}}
+.top{background:radial-gradient(ellipse at 20% 50%,#3a2508 0,#000 60%);color:#fff;padding:10px 0 26px}
+.top .wrap{display:flex;align-items:center;gap:24px}
+.top img{width:clamp(110px,18vw,190px);flex:none}
+@media(max-width:560px){.top .wrap{flex-direction:column-reverse;align-items:flex-start;gap:6px}}
+.top h1{font-size:clamp(28px,4.6vw,46px)}
+.top h1 b{background:linear-gradient(180deg,var(--gold2),var(--lime) 60%,#c4761c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top p{color:#cfc2a8;max-width:60ch;margin:10px 0 0}
+</style>
+<header><div class="wrap">
+  <div class="brand"><img class="logo" src="mark.jpg" alt="">ECO <span style="color:var(--lime)">3D</span> LAB</div>
+  <nav><a href="#quote">التسعير</a><a href="#how">إزاي بنشتغل</a><a href="#work">شغلنا</a><a href="#materials">الخامات</a><a href="#faq">أسئلة</a></nav>
+</div></header>
+<section class="top"><div class="wrap">
+  <img src="logo.jpg" alt="ECO 3D LAB">
+  <div><h1>ارفع ملفك واعرف <b>السعر فوراً</b></h1>
+  <p>ارفع ملف STL، اختار الخامة واللون ونسبة الانفيل ومعاد التسليم، والسعر هيتحسب لك على طول.</p></div>
+</div></section>
+
+<style>
+#quote{padding:26px 0 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.viewer{position:relative;background:radial-gradient(ellipse at 50% 30%,#2a1d0c,#080706 70%);border:1px solid #3a2c16;border-radius:18px;overflow:hidden;height:min(62vh,520px);min-height:340px}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+.drop{position:absolute;inset:auto 14px 14px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);color:#fff;border:1.5px dashed rgba(242,169,59,.6);border-radius:14px;padding:12px 14px}
+.drop.over{border-color:var(--lime);background:rgba(40,26,6,.92)}
+.drop small{color:#cbbd9f;display:block}
+.up{background:linear-gradient(180deg,var(--gold2),var(--lime));color:#1a1206;border:0;border-radius:11px;padding:11px 18px;font-weight:700;cursor:pointer;min-height:44px}
+.up:focus-visible,.chip input:focus-visible+span,select:focus-visible,input:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.tag{position:absolute;top:12px;inset-inline-start:12px;background:rgba(255,255,255,.12);color:#e6f5ec;font-size:13px;padding:4px 10px;border-radius:99px}
+.err{position:absolute;top:12px;inset-inline-end:12px;background:#b3261e;color:#fff;font-size:14px;padding:6px 12px;border-radius:10px;display:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border-radius:12px;padding:10px 12px}
+.stat span{display:block;font-size:13px;color:var(--mut)}
+.stat b{font-size:18px}
+#parts{margin-top:12px;background:var(--card);border-radius:14px;padding:12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.phead button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:6px 10px;min-height:36px;cursor:pointer}
+#plist{max-height:320px;overflow:auto}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr) 70px;align-items:center;gap:4px 8px;padding:8px 6px;border-bottom:1px solid var(--line);border-radius:8px}
+.prow.cur{background:rgba(242,169,59,.12)}
+.prow input[type=checkbox]{width:22px;height:22px;accent-color:var(--lime);grid-row:span 2}
+.prow button{background:none;border:0;color:var(--ink);text-align:start;font-weight:500;cursor:pointer;padding:0;overflow-wrap:anywhere}
+.prow input[type=number]{grid-row:span 2;grid-column:3;min-height:40px;padding:4px 8px}
+.pinfo{font-size:13px;color:var(--mut);grid-column:2}
+.pnote{display:block;margin-top:8px;color:var(--mut);font-size:13px}
+.warn{margin-top:10px;color:#b3261e;font-size:14px;display:none}
+</style>
+<section id="quote"><div class="wrap grid">
+<div>
+  <div class="viewer" id="viewer">
+    <canvas id="cv"></canvas>
+    <span class="tag" id="fname">موديل تجريبي</span>
+    <span class="err" id="err">الملف ده مش STL سليم</span>
+    <div class="drop" id="drop">
+      <div><b>اسحب ملف STL أو ZIP هنا</b><small>تقدر ترفع كذا ملف أو ملف مضغوط — بيتحسب على جهازك ومش بيترفع لأي مكان</small></div>
+      <label class="up" for="file">اختار ملفات</label>
+      <input id="file" type="file" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>المقاس (مم)</span><b id="sSize">—</b></div>
+    <div class="stat"><span>الحجم</span><b id="sVol">—</b></div>
+    <div class="stat"><span>الوزن التقريبي</span><b id="sW">—</b></div>
+    <div class="stat"><span>وقت الطباعة</span><b id="sT">—</b></div>
+  </div>
+  <div id="parts" style="display:none">
+    <div class="phead"><b>القطع اللي في الطلب</b><button type="button" id="pall">تحديد الكل / إلغاء</button></div>
+    <div id="plist"></div>
+    <small class="pnote">علّم القطع اللي عاوز تطبعها، واكتب عدد كل قطعة. اضغط على اسم القطعة عشان تشوفها.</small>
+  </div>
+  <p class="warn" id="warn">الموديل أكبر من مساحة الطابعة، صغّر المقاس أو هنقسمه أجزاء.</p>
+</div>
+
+<style>
+.panel{background:var(--card);border-radius:18px;padding:18px}
+.f{margin-bottom:16px}
+.f>label,.f>.lb{display:block;font-weight:700;margin-bottom:8px}
+.f .hint{font-weight:400;color:var(--mut);font-size:14px}
+select,input[type=number]{width:100%;min-height:46px;font-size:16px;border:1.5px solid var(--line);border-radius:11px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;cursor:pointer}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:11px;background:var(--bg)}
+.chip input:checked+span{border-color:var(--lime);background:var(--lime);color:#1a1206}
+.sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none}
+.colors .chip span{padding:8px 10px}
+.sp span{flex-direction:column;align-items:flex-start;gap:0;line-height:1.3}
+.sp small{opacity:.8}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.price{background:#000;border:1px solid #4a3718;color:#fff;border-radius:16px;padding:16px;margin-top:6px}
+.price .big{font-size:clamp(34px,5vw,46px);font-weight:700;color:var(--lime);line-height:1.1}
+.price ul{list-style:none;padding:0;margin:10px 0 14px;font-size:14px;color:#d6c8ad}
+.price li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.paybox{background:#14100a;border:1px dashed #5a4420;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}
+.paybox a.ip{display:block;text-align:center;background:#fff;color:#1a1206;border-radius:10px;padding:10px;font-weight:700;text-decoration:none;min-height:44px;margin-top:8px}
+.paybox .num{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;background:#000;border-radius:10px;padding:8px 12px}
+.paybox .num b{font-size:20px;letter-spacing:1px;color:var(--gold2)}
+.paybox .num button{background:var(--lime);color:#1a1206;border:0;border-radius:8px;padding:8px 12px;font-weight:700;min-height:40px;cursor:pointer}
+.order{display:flex;gap:8px;flex-wrap:wrap}
+.order a,.order button{flex:1 1 160px;text-align:center;text-decoration:none;min-height:46px;border-radius:11px;padding:11px;font-weight:700;cursor:pointer;border:0}
+.order a{background:linear-gradient(180deg,var(--gold2),var(--lime));color:#1a1206}
+.order button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4)}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<form class="panel" id="form" onsubmit="return false">
+  <div class="f"><label for="mat">الخامة <span class="hint" id="matNote"></span></label><select id="mat"></select></div>
+  <div class="f"><span class="lb">اللون <span class="hint" id="colName"></span></span><div class="chips colors" id="colors"></div></div>
+  <div class="f" id="infBox"><span class="lb">نسبة الانفيل <span class="hint" id="infNote">(كل ما تزيد القطعة أقوى وأتقل)</span></span><div class="chips" id="infills"></div></div>
+  <div class="f" id="hollowBox" style="display:none"><label class="chip" style="display:block"><input type="checkbox" id="hollow"><span>تفريغ المجسم (هولو) — بيوفّر خامة، سعر الجرام ثابت ٢٠ ج.م<br><small style="opacity:.8">بنأكد بعد مراجعة الملف إن الموديل ينفع يتفرغ</small></span></label></div>
+  <div class="f"><span class="lb">معاد التسليم</span><div class="chips sp" id="speeds"></div></div>
+  <div class="f"><span class="lb">الاستلام</span><div class="chips" id="dels"></div></div>
+  <div class="f"><span class="lb">طريقة الدفع</span><div class="chips" id="pays"></div></div>
+  <div class="f row2">
+    <div><label for="qty">عدد النسخ</label><input id="qty" type="number" min="1" max="500" value="1" inputmode="numeric"></div>
+    <div><label for="scale">المقاس %</label><input id="scale" type="number" min="10" max="400" value="100" inputmode="numeric"></div>
+  </div>
+  <div class="price">
+    <div>السعر التقريبي</div>
+    <div class="big" id="total">—</div>
+    <ul id="breakdown"></ul>
+    <div class="paybox" id="paybox"></div>
+    <div class="order"><a id="wa" href="#" target="_blank" rel="noopener">اطلب على واتساب</a><button type="button" id="copy">انسخ تفاصيل الطلب</button></div>
+  </div>
+  <p class="note" id="attachNote" style="display:none;color:var(--gold2);font-weight:500">مهم: بعد ما محادثة الواتساب تفتح، ابعت ملف الطباعة (STL أو ZIP) في نفس المحادثة عشان نقدر نطبعه.</p>
+  <p class="note">بعد التحويل ابعت صورة الإيصال مع الملف على واتساب. سعر الجرام بيقل كل ما الوزن الإجمالي يزيد. السعر النهائي بيتأكد بعد مراجعة الملف.</p>
+</form>
+</div></section>
+
+<style>
+#how{background:#000;border-block:1px solid #2a2114;color:#fff;padding:36px 0 44px}
+#how h2{font-size:clamp(26px,3.6vw,36px);margin-bottom:18px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:800px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border-top:3px solid var(--lime);padding-top:12px}
+.step b{display:block;font-size:18px;margin-bottom:4px}
+.step p{margin:0;color:#cfc2a8;font-size:15px}
+footer{padding:22px 0;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.sec{padding:40px 0}
+.sec h2{font-size:clamp(26px,3.6vw,36px);margin-bottom:18px}
+.mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+@media(max-width:900px){.mats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.mats{grid-template-columns:minmax(0,1fr)}}
+.mc{background:var(--card);border-radius:16px;padding:16px}
+.mc h3{font-size:22px;margin-bottom:6px}
+.mc p{margin:0 0 10px;color:var(--mut);font-size:15px}
+.tiers{list-style:none;padding:0;margin:10px 0 0;font-size:14px}.tiers li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.mc b{color:#1a1206;background:var(--lime);padding:3px 10px;border-radius:8px;font-size:15px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{font-weight:700;cursor:pointer;min-height:28px}
+details p{margin:8px 0 0;color:var(--mut)}
+.faq{max-width:820px}
+.pay{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pay span{border:1.5px solid rgba(255,255,255,.35);border-radius:99px;padding:5px 14px;font-size:14px}
+</style>
+<section id="how"><div class="wrap">
+  <h2>من الملف لحد إيدك في ٤ خطوات</h2>
+  <div class="steps">
+    <div class="step"><b>ارفع الملف</b><p>أي ملف STL، والموقع يحسب الحجم والوزن فوراً.</p></div>
+    <div class="step"><b>اختار المواصفات</b><p>الخامة واللون والانفيل والعدد ومعاد التسليم.</p></div>
+    <div class="step"><b>ابعت الطلب</b><p>بضغطة على واتساب وتبعتلنا الملف في نفس المحادثة.</p></div>
+    <div class="step"><b>استلم قطعتك</b><p>بنراجع الملف ونأكد السعر ونبدأ الطباعة.</p></div>
+  </div>
+  <div class="pay"><span>إنستاباي</span><span>فودافون كاش (+١.٥٪)</span></div>
+</div></section>
+
+<style>
+.vids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:800px){.vids{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vids video{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;background:#000;border:1px solid var(--line)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.gal figure{margin:0;position:relative;border-radius:14px;overflow:hidden;aspect-ratio:3/4;border:1px solid var(--line)}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.gal figure:hover img{transform:scale(1.05)}
+.gal figcaption{position:absolute;inset:auto 0 0 0;padding:26px 10px 9px;font-size:14px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff}
+</style>
+<section class="sec" id="work"><div class="wrap">
+  <h2>من شغلنا</h2>
+  <img src="banner.jpg" alt="نماذج من أعمال ECO 3D LAB والطابعات" style="width:100%;border-radius:18px;display:block;margin-bottom:12px">
+  <div class="vids"><video src="v1.mp4" poster="v1.jpg" autoplay muted loop playsinline preload="metadata"></video><video src="v2.mp4" poster="v2.jpg" autoplay muted loop playsinline preload="metadata"></video><video src="v3.mp4" poster="v3.jpg" autoplay muted loop playsinline preload="metadata"></video><video src="v4.mp4" poster="v4.jpg" autoplay muted loop playsinline preload="metadata"></video></div>
+  <div class="gal"><figure><img src="p1.jpg" alt="كفر كشاف عربية" loading="lazy"><figcaption>كفر كشاف عربية</figcaption></figure><figure><img src="p2.jpg" alt="قبة هيكساجون لمشروع عمارة" loading="lazy"><figcaption>قبة هيكساجون لمشروع عمارة</figcaption></figure><figure><img src="p3.jpg" alt="موديل خلاط بالحامل" loading="lazy"><figcaption>موديل خلاط بالحامل</figcaption></figure><figure><img src="p4.jpg" alt="مجسمات طلبة في المعرض" loading="lazy"><figcaption>مجسمات طلبة في المعرض</figcaption></figure><figure><img src="p5.jpg" alt="مشروع تخرج بارامتريك" loading="lazy"><figcaption>مشروع تخرج بارامتريك</figcaption></figure><figure><img src="p6.jpg" alt="واجهة على تضاريس" loading="lazy"><figcaption>واجهة على تضاريس</figcaption></figure><figure><img src="p7.jpg" alt="مجسم أسطح منحنية" loading="lazy"><figcaption>مجسم أسطح منحنية</figcaption></figure><figure><img src="p8.jpg" alt="مبنى بالقباب" loading="lazy"><figcaption>مبنى بالقباب</figcaption></figure><figure><img src="p9.jpg" alt="موديل ماكينة كبس أقراص" loading="lazy"><figcaption>موديل ماكينة كبس أقراص</figcaption></figure><figure><img src="p10.jpg" alt="قطعة ميكانيكية" loading="lazy"><figcaption>قطعة ميكانيكية</figcaption></figure><figure><img src="p11.jpg" alt="برج شبكي" loading="lazy"><figcaption>برج شبكي</figcaption></figure><figure><img src="p12.jpg" alt="سلة فورونوي" loading="lazy"><figcaption>سلة فورونوي</figcaption></figure><figure><img src="p13.jpg" alt="جمجمة ديناصور" loading="lazy"><figcaption>جمجمة ديناصور</figcaption></figure><figure><img src="p14.jpg" alt="برج خيال علمي" loading="lazy"><figcaption>برج خيال علمي</figcaption></figure></div>
+  <h3 style="font-size:24px;margin:26px 0 6px">شغل الريزن</h3>
+  <p style="margin:0 0 14px;color:var(--mut)">تفاصيل دقيقة وسطح ناعم للمجسمات الصغيرة والقوالب والهدايا.</p>
+  <div class="gal"><figure><img src="r1.jpg" alt="تماثيل فرعونية صغيرة" loading="lazy"><figcaption>تماثيل فرعونية صغيرة</figcaption></figure><figure><img src="r2.jpg" alt="ميداليات أسوان" loading="lazy"><figcaption>ميداليات أسوان</figcaption></figure><figure><img src="r3.jpg" alt="مغناطيس معالم الإسكندرية" loading="lazy"><figcaption>مغناطيس معالم الإسكندرية</figcaption></figure><figure><img src="r4.jpg" alt="صابونة على شكل توليب" loading="lazy"><figcaption>صابونة على شكل توليب</figcaption></figure><figure><img src="r5.jpg" alt="علبة بشبابيك عربية" loading="lazy"><figcaption>علبة بشبابيك عربية</figcaption></figure><figure><img src="r6.jpg" alt="مجسم باب الكعبة" loading="lazy"><figcaption>مجسم باب الكعبة</figcaption></figure><figure><img src="r7.jpg" alt="مجسم بالخط العربي" loading="lazy"><figcaption>مجسم بالخط العربي</figcaption></figure><figure><img src="r8.jpg" alt="قالب صابون قلب" loading="lazy"><figcaption>قالب صابون قلب</figcaption></figure><figure><img src="r9.jpg" alt="قبة شبكية دقيقة" loading="lazy"><figcaption>قبة شبكية دقيقة</figcaption></figure><figure><img src="r10.jpg" alt="مجسم قلعة على جبل" loading="lazy"><figcaption>مجسم قلعة على جبل</figcaption></figure><figure><img src="r11.jpg" alt="القلعة من زاوية تانية" loading="lazy"><figcaption>القلعة من زاوية تانية</figcaption></figure></div>
+</div></section>
+
+<style>
+.printers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:800px){.printers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pr{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.pr b{display:block;font-size:18px}.pr span{color:var(--mut);font-size:14px}
+.maxsz{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.maxsz strong{font-size:clamp(30px,5vw,44px);color:var(--lime);line-height:1}
+</style>
+<section class="sec" id="printers" style="padding-top:0"><div class="wrap">
+  <h2>طابعاتنا</h2>
+  <div class="maxsz"><strong>٤٠ × ٤٠ × ٤٥ سم</strong><span style="color:var(--mut)">أكبر مقاس للقطعة الواحدة</span></div>
+  <div class="printers">
+    <div class="pr"><b>Bambu Lab A1</b><span>لحد ٢٥ × ٢٥ سم</span></div>
+    <div class="pr"><b>Bambu Lab A2L</b><span>لحد ٣٣ × ٣٤ سم</span></div>
+    <div class="pr"><b>Bambu Lab P2S</b><span>لحد ٢٥ × ٢٥ سم</span></div>
+    <div class="pr"><b>Elegoo Neptune 4 Max</b><span>لحد ٤٠ × ٤٠ سم</span></div>
+  </div>
+  <p style="margin:14px 0 0;color:var(--mut)">والقطع الأكبر لحد <b style="color:var(--lime)">٨٠ سم</b> بنطبعها على طابعة كبيرة عند شريك لينا، وسعر الجرام فيها من ٣.٥ لـ ٥ ج.م.</p>
+</div></section>
+
+<section class="sec" id="materials" style="padding-top:0"><div class="wrap">
+  <h2>تختار أنهي خامة؟</h2>
+  <div class="mats" id="mats"></div>
+</div></section>
+
+<section class="sec" id="faq" style="padding-top:0"><div class="wrap faq">
+  <h2>أسئلة بتتكرر</h2>
+  <details><summary>السعر اللي ظهر ده نهائي؟</summary><p>ده سعر تقريبي محسوب من حجم الملف. بنراجع الملف ونأكدلك السعر النهائي قبل ما نبدأ.</p></details>
+  <details><summary>إيه هو الانفيل؟</summary><p>هو نسبة الحشو جوّه القطعة. 20% كفاية لمعظم المجسمات، ولو القطعة هتشيل حمل خليه 40% أو أكتر.</p></details>
+  <details><summary>معنديش ملف STL، أعمل إيه؟</summary><p>ابعتلنا صورة أو رسمة للفكرة على واتساب وهنقولك ينفع نصممها ولا لأ.</p></details>
+  <details><summary>أكبر مقاس تقدروا تطبعوه كام؟</summary><p>عندنا لحد ٤٠×٤٠×٤٥ سم في القطعة الواحدة، ولحد ٨٠ سم على طابعة عند شريك لينا. لو الموديل أكبر من كده بنقسمه أجزاء ونجمعها بعد الطباعة.</p></details>
+  <details><summary>عندي مشروع فيه ملفات كتير؟</summary><p>اضغطهم في ملف ZIP وارفعه مرة واحدة، والموقع هيطلعلك كل القطع تختار منها وتحدد عدد كل واحدة.</p></details>
+  <details><summary>ينفع ألغي الطلب؟</summary><p>أيوه، طول ما الطباعة لسه مابدأتش.</p></details>
+</div></section>
+<footer><div class="wrap"><span>ECO 3D LAB · طباعة ثلاثية الأبعاد</span><span>واتساب: <a href="https://wa.me/201090494041" style="color:var(--lime)" dir="ltr">01090494041</a></span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ===== الإعدادات: عدّل الأسعار هنا =====
+const CFG={
+  cur:'ج.م', minOrder:100, wall:1.2, gph:12, bed:[400,400,450], // أكبر مساحة طباعة عندنا (Neptune 4 Max)
+  bigBed:[800,800,800], bigPpg:[3.5,5], // طابعة 80 سم برّه: سعر الجرام من 3.5 لـ 5
+  perMin:0, // سعر دقيقة الماكينة (0 = سعر الجرام شامل كل حاجة)
+  delivery:[{id:'pickup',name:'استلام من المكان',fee:0},{id:'giza',name:'شحن أكتوبر والجيزة',fee:80},{id:'out',name:'شحن باقي المحافظات',fee:100,max:150}],
+  whatsapp:'201090494041',
+  pay:[{id:'insta',name:'إنستاباي',fee:0,link:'https://ipn.eg/S/kingfoe666/instapay/4jAXJR'},{id:'vf',name:'فودافون كاش',fee:1.5,num:'01090494041'}], // رقم الواتساب بالصيغة الدولية بدون + مثال: 2010xxxxxxxx
+  materials:[
+    {id:'pla',name:'PLA',d:1.24,tiers:[[50,10],[300,6],[600,5],[1000,4.5],[1e9,3.5]],note:'الأشهر ومناسب لمعظم الموديلات',use:'مجسمات مشاريع التخرج والديكور والهدايا. سطحه ناعم وألوانه كتير، بس ميتسابش في الشمس.'},
+    {id:'petg',name:'PETG',d:1.27,tiers:[[300,10],[1000,9],[1e9,8]],note:'أقوى ويستحمل حرارة',use:'قطع شغالة وعلب وحاجات هتستخدم برّه. أمتن من PLA ويستحمل حرارة ورطوبة أكتر.'},
+    {id:'asa',name:'ASA',d:1.07,tiers:[[300,12],[1000,10.5],[1e9,9]],note:'للاستخدام الخارجي في الشمس',use:'زي ABS بس بيستحمل الشمس والجو من غير ما لونه يبهت. مناسب للقطع اللي هتتركب برّه.'},
+    {id:'abs',name:'ABS',d:1.04,tiers:[[300,11],[1000,9.5],[1e9,8]],note:'للقطع الميكانيكية',use:'قطع ميكانيكية بتتعرض لحرارة وخبط. ينفع يتصنفر ويتدهن بعد الطباعة.'},
+    {id:'resin',name:'ريزن',d:1.15,solid:1,tiers:[[400,18],[1e9,16]],note:'تفاصيل دقيقة جداً وسطح ناعم',use:'للمجسمات اللي فيها تفاصيل دقيقة زي التماثيل والقوالب والميداليات. ألوانه: أبيض ورمادي وأسود وأخضر وشفاف. المجسمات الكبيرة ممكن تتفرغ بسعر ثابت ٢٠ ج.م للجرام.'},
+    {id:'tpu',name:'TPU مرن',d:1.21,tiers:[[300,8],[1000,7],[1e9,6]],note:'مرن زي الكاوتش',use:'حاجات محتاجة تتني زي الجرابات والكاوتشات والمصدّات. طباعته أبطأ.'}],
+  colors:[
+    {id:'white',name:'أبيض',hex:'#e9e7e2',x:1},{id:'black',name:'أسود',hex:'#2b2b2a',x:1},
+    {id:'gray',name:'رمادي',hex:'#6b7178',x:1},{id:'beige',name:'بيج',hex:'#a39383',x:1},
+    {id:'gold',name:'دهبي',hex:'#c39a4c',x:1},{id:'yellow',name:'أصفر',hex:'#ecca0a',x:1},
+    {id:'orange',name:'برتقالي',hex:'#ff6408',x:1},{id:'red',name:'أحمر',hex:'#c8100f',x:1},
+    {id:'maroon',name:'نبيتي',hex:'#7f1218',x:1},{id:'magenta',name:'فوشيا',hex:'#c1096b',x:1},
+    {id:'pink',name:'بمبي',hex:'#e48a9c',x:1},{id:'lavender',name:'موف',hex:'#b17ac6',x:1},
+    {id:'navy-gray',name:'كحلي رمادي',hex:'#363f55',x:1},{id:'blue',name:'أزرق',hex:'#0b33b4',x:1},
+    {id:'navy',name:'كحلي',hex:'#0d1f8f',x:1},{id:'teal',name:'تركواز غامق',hex:'#13a2ad',x:1},
+    {id:'cyan',name:'سماوي',hex:'#20c0d3',x:1},{id:'petrol',name:'بترولي',hex:'#0b3a48',x:1},
+    {id:'green',name:'أخضر غامق',hex:'#0c4a1c',x:1},{id:'neon',name:'أخضر فسفوري',hex:'#05dd5f',x:1}],
+  resinColors:[
+    {id:'r-white',name:'أبيض',hex:'#ecebe6',x:1},{id:'r-gray',name:'رمادي',hex:'#8b93a0',x:1},
+    {id:'r-black',name:'أسود',hex:'#232323',x:1},{id:'r-green',name:'أخضر',hex:'#5fd17a',x:1},
+    {id:'r-clear',name:'شفاف',hex:'#cfe8ef',x:1}],
+  hollow:{min:300,wall:3,infill:15,ppg:20}, // تفريغ الريزن: فوق 300 جم، جدار 3 مم، انفيل 15%، سعر ثابت
+  infills:[10,20,40,60,100],
+  speeds:[
+    {id:'normal',name:'عادي',days:'من يوم ليومين',x:1},
+    {id:'urgent',name:'مستعجل',days:'خلال اليوم لـ 24 ساعة',x:1.25}]
+};
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('ar-EG');
+const fmt1=n=>n.toLocaleString('ar-EG',{maximumFractionDigits:1});
+
+const lo=m=>m.tiers[m.tiers.length-1][1],hi=m=>m.tiers[0][1];
+const rateFor=(m,g)=>m.tiers.find(t=>g<=t[0])[1];
+$('mat').innerHTML=CFG.materials.map(m=>`<option value="${m.id}">${m.name} — من ${lo(m)} لـ ${hi(m)} ${CFG.cur}/جم</option>`).join('');
+let curList=null;
+function drawColors(list){const prev=document.querySelector('input[name=col]:checked')?.value;curList=list;$('colors').innerHTML=list.map(c=>`<label class="chip" title="${c.name}"><input type="radio" name="col" id="col-${c.id}" value="${c.id}"><span><i class="sw" style="background:${c.hex}"></i></span></label>`).join('');(document.getElementById('col-'+prev)||$('colors').querySelector('input')).checked=true}
+drawColors(CFG.colors);
+$('infills').innerHTML=CFG.infills.map(v=>`<label class="chip"><input type="radio" name="inf" id="inf-${v}" value="${v}" ${v==20?'checked':''}><span>${v}%</span></label>`).join('');
+$('speeds').innerHTML=CFG.speeds.map((s,i)=>`<label class="chip"><input type="radio" name="spd" id="spd-${s.id}" value="${s.id}" ${i?'':'checked'}><span>${s.name}<small>${s.days}${s.x>1?' · +'+Math.round((s.x-1)*100)+'%':''}</small></span></label>`).join('');
+
+$('pays').innerHTML=CFG.pay.map((p,i)=>`<label class="chip"><input type="radio" name="pay" id="pay-${p.id}" value="${p.id}" ${i?'':'checked'}><span>${p.name}${p.fee?' · +'+p.fee+'%':''}</span></label>`).join('');
+$('dels').innerHTML=CFG.delivery.map((d,i)=>`<label class="chip"><input type="radio" name="del" id="del-${d.id}" value="${d.id}" ${i?'':'checked'}><span>${d.name}${d.fee?' · '+d.fee+(d.max?'–'+d.max:'')+' '+CFG.cur:' · مجاناً'}</span></label>`).join('');
+$('mats').innerHTML=CFG.materials.map(m=>`<div class="mc"><h3>${m.name}</h3><p>${m.use}</p><b>من ${lo(m)} لـ ${hi(m)} ${CFG.cur} / جرام</b><ul class="tiers">${m.tiers.map((t,i)=>`<li><span>${i?'من '+m.tiers[i-1][0].toLocaleString('ar-EG')+' جم':'أقل من '+t[0].toLocaleString('ar-EG')+' جم'}${i&&t[0]<1e9?' لـ '+t[0].toLocaleString('ar-EG')+' جم':i?' وأكتر':''}</span><span>${t[1]} ${CFG.cur}</span></li>`).join('')}</ul></div>`).join('');
+
+// ===== قراءة الملفات =====
+function parseOBJ(buf){
+  const txt=new TextDecoder().decode(buf),v=[],out=[];
+  for(const line of txt.split('\n')){
+    const s=line.trim().split(/\s+/);
+    if(s[0]==='v')v.push([+s[1],+s[2],+s[3]]);
+    else if(s[0]==='f'){
+      const ids=s.slice(1).map(t=>{const n=parseInt(t,10);return n<0?v.length+n:n-1});
+      for(let i=1;i+1<ids.length;i++)for(const k of[ids[0],ids[i],ids[i+1]]){const p=v[k];if(!p)throw new Error('bad');out.push(p[0],p[1],p[2])}
+    }
+  }
+  if(out.length<9)throw new Error('bad');
+  return new Float32Array(out);
+}
+function parseSTL(buf){
+  const dv=new DataView(buf);
+  const head=new TextDecoder().decode(new Uint8Array(buf,0,Math.min(buf.byteLength,1024)));
+  const looksText=/^\s*solid/.test(head)&&/facet/.test(head);
+  const n0=buf.byteLength>=84?dv.getUint32(80,true):0;
+  if(buf.byteLength>=84&&(84+n0*50===buf.byteLength||!looksText)){
+    const n=n0;
+    if(n>0&&84+n*50<=buf.byteLength){
+      const p=new Float32Array(n*9);
+      for(let i=0;i<n;i++){const o=84+i*50+12;for(let j=0;j<9;j++)p[i*9+j]=dv.getFloat32(o+j*4,true)}
+      return p}
+  }
+  const txt=new TextDecoder().decode(buf),re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g,a=[];let m;
+  while((m=re.exec(txt)))a.push(+m[1],+m[2],+m[3]);
+  if(a.length<9)throw new Error('bad');
+  return new Float32Array(a);
+}
+function measure(p){
+  let v=0,ar=0;const mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<p.length;i+=9){
+    const ax=p[i],ay=p[i+1],az=p[i+2],bx=p[i+3],by=p[i+4],bz=p[i+5],cx=p[i+6],cy=p[i+7],cz=p[i+8];
+    v+=ax*(by*cz-bz*cy)-ay*(bx*cz-bz*cx)+az*(bx*cy-by*cx);
+    const ux=bx-ax,uy=by-ay,uz=bz-az,wx=cx-ax,wy=cy-ay,wz=cz-az;
+    ar+=Math.hypot(uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx)/2;
+    for(let k=0;k<9;k++){const d=k%3,val=p[i+k];if(val<mn[d])mn[d]=val;if(val>mx[d])mx[d]=val}
+  }
+  return {vol:Math.abs(v)/6,area:ar,size:mx.map((x,d)=>x-mn[d])};
+}
+
+// ===== عارض 3D =====
+const cv=$('cv'),viewer=$('viewer');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,0.1,10000);
+scene.add(new THREE.HemisphereLight(0xffffff,0x332211,0.9));
+const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(1,2,1.5);scene.add(dl);
+const ctr=new THREE.OrbitControls(cam,cv);ctr.enableDamping=true;ctr.autoRotate=true;ctr.autoRotateSpeed=1.2;
+const mat3=new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.55,metalness:.05});
+let mesh=null,grid=null,parts=[],cur=0;
+
+function show(p){
+  if(mesh){scene.remove(mesh);mesh.geometry.dispose()}
+  if(grid)scene.remove(grid);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  g.computeVertexNormals();g.rotateX(-Math.PI/2);g.computeBoundingBox();
+  const b=g.boundingBox,c=new THREE.Vector3();b.getCenter(c);g.translate(-c.x,-b.min.y,-c.z);
+  mesh=new THREE.Mesh(g,mat3);scene.add(mesh);
+  const s=new THREE.Vector3();b.getSize(s);const r=Math.max(s.x,s.y,s.z)||1;
+  grid=new THREE.GridHelper(r*2.2,12,0x8a6a2a,0x3a2e1a);scene.add(grid);
+  cam.position.set(r*1.3,r*1.05,r*1.5);ctr.target.set(0,s.y/2,0);ctr.update();
+}
+function setParts(list){
+  parts=list.map(x=>({name:x.name,pos:x.pos,m:measure(x.pos),on:true,qty:1}));cur=0;
+  show(parts[0].pos);drawParts();recalc();
+}
+function view(i){cur=i;show(parts[i].pos);drawParts();recalc()}
+function drawParts(){
+  const box=$('parts');
+  if(parts.length<2){box.style.display='none';$('fname').textContent=parts[0]?.name||'';return}
+  box.style.display='';
+  $('fname').textContent=parts[cur].name+' ('+(cur+1)+' من '+parts.length+')';
+  $('plist').innerHTML=parts.map((p,i)=>`<div class="prow${i===cur?' cur':''}"><input type="checkbox" id="pt-${i}" data-on="${i}" ${p.on?'checked':''} aria-label="اختيار"><button type="button" data-v="${i}">${esc(p.name)}</button><span class="pinfo" id="pi-${i}"></span><input type="number" min="1" max="500" value="${p.qty}" data-q="${i}" aria-label="العدد" inputmode="numeric"></div>`).join('');
+}
+$('plist').addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(v)view(+v.dataset.v)});
+$('plist').addEventListener('input',e=>{const t=e.target;if(t.dataset.on!=null)parts[+t.dataset.on].on=t.checked;if(t.dataset.q!=null)parts[+t.dataset.q].qty=Math.max(1,Math.round(+t.value||1));recalc()});
+$('pall').addEventListener('click',()=>{const all=parts.every(p=>p.on);parts.forEach(p=>p.on=!all);drawParts();recalc()});
+function fit(){const w=viewer.clientWidth,h=viewer.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(fit);ro.observe(viewer);
+(function loop(){ctr.update();renderer.render(scene,cam);requestAnimationFrame(loop)})();
+
+
+// ===== رفع الملفات =====
+function fail(msg){const e=$('err');e.textContent=msg;e.style.display='block'}
+const isModel=n=>/\.(stl|obj)$/i.test(n)&&!/(^|\/)(__MACOSX|\._)/.test(n);
+const parseAny=(n,buf)=>/\.obj$/i.test(n)?parseOBJ(buf):parseSTL(buf);
+const readBuf=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(f)});
+let origFiles=[];
+async function loadFiles(files){
+  files=[...files];if(!files.length)return;
+  $('err').style.display='none';$('fname').textContent='جاري فتح الملفات…';
+  const out=[],bad=[];
+  for(const f of files){
+    try{
+      if(/\.zip$/i.test(f.name)){
+        if(!window.JSZip)throw new Error('zip');
+        const z=await JSZip.loadAsync(await readBuf(f));
+        const ents=Object.values(z.files).filter(e=>!e.dir&&isModel(e.name));
+        if(!ents.length)bad.push(f.name+' (مفيهوش STL)');
+        for(const e of ents){try{out.push({name:e.name.split('/').pop(),pos:parseAny(e.name,await e.async('arraybuffer'))})}catch(x){bad.push(e.name.split('/').pop())}}
+      }else if(isModel(f.name)){out.push({name:f.name,pos:parseAny(f.name,await readBuf(f))})}
+      else bad.push(f.name);
+    }catch(x){bad.push(f.name)}
+  }
+  if(out.length){origFiles=files;setParts(out);ctr.autoRotate=false}else drawParts();
+  if(bad.length)fail((out.length?'اتفتح '+out.length+' ملف، ومقدرتش أفتح: ':'مقدرتش أفتح: ')+bad.slice(0,4).join('، ')+(bad.length>4?'…':''));
+}
+$('file').addEventListener('change',e=>{loadFiles(e.target.files);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>viewer.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>viewer.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+viewer.addEventListener('drop',e=>loadFiles(e.dataTransfer.files));
+
+// ===== الحسبة =====
+const pick=n=>document.querySelector(`input[name=${n}]:checked`)?.value;
+let summary='';
+const fitsIn=(size,bed)=>{const a=[...size].sort((x,y)=>y-x),b=[...bed].sort((x,y)=>y-x);return a.every((x,i)=>x<=b[i])};
+const fits=size=>fitsIn(size,CFG.bed);
+const dims=s=>s.map(x=>Math.round(x)).join('×');
+function recalc(){
+  if(!parts.length)return;
+  const m=CFG.materials.find(x=>x.id==$('mat').value)||CFG.materials[0];
+  const list=m.id==='resin'?CFG.resinColors:CFG.colors;if(curList!==list)drawColors(list);
+  const col=list.find(x=>x.id==pick('col'))||list[0];
+  const inf=+pick('inf')||20;
+  const sp=CFG.speeds.find(x=>x.id==pick('spd'))||CFG.speeds[0];
+  const qty=Math.max(1,Math.round(+$('qty').value||1));
+  const sc=Math.max(.1,(+$('scale').value||100)/100);
+  const H=CFG.hollow;
+  mat3.color.set(col.hex);
+  $('matNote').textContent='· '+m.note;$('colName').textContent='· '+col.name;
+  $('infBox').style.opacity=m.solid?.45:1;$('infNote').textContent=m.solid?'(مش بيفرق في الريزن)':'(كل ما تزيد القطعة أقوى وأتقل)';
+  // كل قطعة
+  let anyHollow=false;
+  const R=parts.map(p=>{
+    const vol=p.m.vol*sc**3,area=p.m.area*sc**2,size=p.m.size.map(x=>x*sc);
+    const solidG=(vol/1000)*m.d,can=!!m.solid&&solidG>H.min;if(can&&p.on)anyHollow=true;
+    return {vol,area,size,solidG,can,ok:fits(size),big:!fits(size)&&fitsIn(size,CFG.bigBed)};
+  });
+  $('hollowBox').style.display=anyHollow?'':'none';
+  const holOn=anyHollow&&$('hollow').checked;
+  R.forEach(r=>{
+    r.hol=holOn&&r.can;
+    const shell=Math.min(r.vol,r.area*CFG.wall),hs=Math.min(r.vol,r.area*H.wall);
+    r.g=m.solid?(r.hol?((hs+(r.vol-hs)*H.infill/100)/1000)*m.d:r.solidG):((shell+(r.vol-shell)*inf/100)/1000)*m.d;
+  });
+  parts.forEach((p,i)=>{const el=document.getElementById('pi-'+i);if(el)el.textContent=fmt1(R[i].g)+' جم · '+dims(R[i].size)+(R[i].ok?'':R[i].big?' · طابعة 80 سم':' · أكبر من 80 سم')});
+  const sel=parts.map((p,i)=>({p,r:R[i]})).filter(x=>x.p.on);
+  const totalG=sel.reduce((a,x)=>a+x.r.g*x.p.qty,0)*qty;
+  const isBig=x=>!x.r.ok&&x.r.big,BP=CFG.bigPpg;
+  const bigG=sel.filter(isBig).reduce((a,x)=>a+x.r.g*x.p.qty,0);
+  const rate=rateFor(m,Math.max(1,totalG-bigG*qty));
+  const matCost=sel.reduce((a,x)=>a+x.r.g*x.p.qty*(isBig(x)?BP[0]:x.r.hol?H.ppg:rate),0);
+  const bigExtra=bigG*(BP[1]-BP[0]);
+  const hrs=sel.reduce((a,x)=>a+x.r.g*x.p.qty,0)/CFG.gph;
+  const timeCost=hrs*60*CFG.perMin;
+  const dv=CFG.delivery.find(x=>x.id==pick('del'))||CFG.delivery[0];
+  const each=(matCost+timeCost)*col.x*sp.x;
+  const sub=each*qty,total0=sel.length?Math.max(CFG.minOrder,sub)+dv.fee:0;
+  const py=CFG.pay.find(x=>x.id==pick('pay'))||CFG.pay[0],pf=1+py.fee/100;
+  const total=total0*pf;
+  const hi=(total0+bigExtra*col.x*sp.x*qty+(dv.max?dv.max-dv.fee:0))*pf,rng=hi>total+.5;
+  const v=R[cur];
+  $('sSize').textContent=dims(v.size);
+  $('sVol').textContent=fmt1(v.vol/1000)+' سم³';
+  $('sW').textContent=fmt1(parts.length>1?totalG/qty:v.g)+' جم';
+  $('sT').textContent=hrs<1?Math.max(1,Math.round(hrs*60))+' دقيقة':fmt1(hrs)+' ساعة';
+  const tooBig=sel.filter(x=>!x.r.ok),huge=tooBig.filter(x=>!x.r.big);
+  $('warn').style.display=tooBig.length?'block':'none';
+  $('warn').textContent=huge.length?(parts.length>1?'فيه '+huge.length+' قطعة أكبر':'الموديل أكبر')+' من 80 سم. صغّر المقاس أو هنقسمه أجزاء ونجمعها.':(parts.length>1?'فيه '+tooBig.length+' قطعة أكبر':'الموديل أكبر')+' من '+CFG.bed.map(x=>x/10).join('×')+' سم، فهيتطبع على طابعة 80 سم عند شريك لينا، والسعر بيتأكد معاك على واتساب.';
+  $('total').textContent=!sel.length?'اختار قطعة':rng?fmt(total)+' – '+fmt(hi)+' '+CFG.cur:fmt(total)+' '+CFG.cur;
+  const hasHol=sel.some(x=>x.r.hol);
+  const rows=[
+    parts.length>1?['القطع المختارة',sel.length+' من '+parts.length]:null,
+    hasHol?['مفرغ: جدار '+H.wall+' مم وانفيل '+H.infill+'%',H.ppg+' '+CFG.cur+' ثابت']:null,
+    bigG?['طابعة 80 سم ('+fmt1(bigG*qty)+' جم)','من '+BP[0]+' لـ '+BP[1]+' '+CFG.cur+'/جم']:null,
+    totalG-bigG*qty>0?['سعر الجرام ('+fmt1(totalG-bigG*qty)+' جم)',rate+' '+CFG.cur]:null,
+    ['الخامة',fmt(matCost)+' '+CFG.cur+(qty>1?' للنسخة':'')],
+    timeCost?['وقت الماكينة',fmt(timeCost)+' '+CFG.cur]:null,
+    col.x>1?['لون سيلك','+15%']:null,
+    sp.x>1?['تسليم '+sp.name,'+'+Math.round((sp.x-1)*100)+'%']:null,
+    qty>1?['عدد النسخ','× '+qty]:null,
+    sub<CFG.minOrder?['أقل سعر للطلب',fmt(CFG.minOrder)+' '+CFG.cur]:null,
+    [dv.name,dv.fee?fmt(dv.fee)+(dv.max?' – '+fmt(dv.max):'')+' '+CFG.cur:'مجاناً'],
+    py.fee?['رسوم '+py.name,'+'+py.fee+'%']:null
+  ].filter(Boolean);
+  $('breakdown').innerHTML=rows.map(r=>`<li><span>${esc(r[0])}</span><span>${esc(r[1])}</span></li>`).join('');
+  summary=`طلب طباعة 3D - ECO 3D LAB
+${sel.map(x=>`- ${x.p.name}: ${x.p.qty} قطعة، ${x.r.g.toFixed(1)} جم، ${dims(x.r.size)} مم${x.r.hol?' (مفرغ)':''}${x.r.ok?'':x.r.big?' (طابعة 80 سم)':' (أكبر من 80 سم)'}`).join('\n')}
+الخامة: ${m.name}
+اللون: ${col.name}
+الانفيل: ${m.solid?(hasHol?'مفرغ (هولو)':'مصمت'):inf+'%'}
+المقاس: ${Math.round(sc*100)}%
+عدد النسخ: ${qty}
+التسليم: ${sp.name} (${sp.days})
+الاستلام: ${dv.name}
+الدفع: ${py.name}
+الوزن الإجمالي: ${totalG.toFixed(1)} جم
+السعر التقريبي: ${Math.round(total)}${rng?' – '+Math.round(hi):''} ${CFG.cur}`;
+  const amt=rng?fmt(total)+' – '+fmt(hi):fmt(total);
+  $('paybox').innerHTML=py.link?`حوّل <b>${amt} ${CFG.cur}</b> على إنستاباي من اللينك:<a class="ip" href="${py.link}" target="_blank" rel="noopener">ادفع بإنستاباي</a>`:`حوّل <b>${amt} ${CFG.cur}</b> (شامل ${py.fee}%) على فودافون كاش:<div class="num"><b dir="ltr">${py.num}</b><button type="button" id="cpnum">انسخ الرقم</button></div>`;
+  $('wa').href='https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(summary);
+}
+$('form').addEventListener('input',recalc);$('form').addEventListener('change',recalc);
+$('paybox').addEventListener('click',async e=>{if(e.target.id!=='cpnum')return;const b=e.target;try{await navigator.clipboard.writeText(CFG.pay.find(p=>p.num).num);b.textContent='اتنسخ ✓'}catch(x){b.textContent='مقدرتش أنسخ'}setTimeout(()=>{b.textContent='انسخ الرقم'},1800)});
+$('wa').addEventListener('click',async e=>{
+  const fs=origFiles;
+  if(fs.length&&navigator.canShare&&navigator.canShare({files:fs})){
+    e.preventDefault();
+    try{await navigator.share({files:fs,text:summary});return}catch(x){if(x.name==='AbortError')return}
+    location.href=$('wa').href;
+  }else if(fs.length){$('attachNote').style.display='block'}
+});
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText(summary);b.textContent='اتنسخ ✓'}catch(e){b.textContent='مقدرتش أنسخ'}setTimeout(()=>b.textContent='انسخ تفاصيل الطلب',1800)});
+// موديل تجريبي
+{const k=new THREE.TorusKnotGeometry(22,7,160,24).toNonIndexed();setParts([{name:'موديل تجريبي',pos:new Float32Array(k.attributes.position.array)}])}
+
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
